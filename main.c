@@ -17,6 +17,29 @@ int main(void) {
 
     printf("Instance created\n");
 
+    uint32_t count = 0;
+    vkEnumeratePhysicalDevices(instance, &count, NULL);
+    printf("Found %u device(s)\n", count);
+
+    if(count == 0) {
+        printf("No devices\n");
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+
+    VkPhysicalDevice devices[8];
+    if(count > 8) count = 8;
+    vkEnumeratePhysicalDevices(instance, &count, devices);
+
+    VkPhysicalDeviceProperties props;
+    vkGetPhysicalDeviceProperties(devices[0], &props);
+
+    printf("Name: %s\n", props.deviceName);
+    printf("Type: %d\n", props.deviceType);
+
+
+    
+
     vkDestroyInstance(instance, NULL);
     return 0;
 }
