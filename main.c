@@ -1,6 +1,6 @@
+#include <stdint.h>
 #include <stdio.h>
 #include <vulkan/vulkan.h>
-#include <stdint.h>
 
 int main(void) {
     VkInstanceCreateInfo info = {
@@ -69,24 +69,21 @@ int main(void) {
 
     printf("Using compute queue family %d\n", compute_queue_family);
 
-
     float priority = 1.0f;
     VkDeviceQueueCreateInfo queue_info = {
         .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
         .queueFamilyIndex = (uint32_t)compute_queue_family,
         .queueCount = 1,
-        .pQueuePriorities = &priority
-    };
+        .pQueuePriorities = &priority};
 
-    VkDeviceCreateInfo device_info = {
-        .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-        .queueCreateInfoCount = 1,
-        .pQueueCreateInfos = &queue_info
-    };
+    VkDeviceCreateInfo device_info = {.sType =
+                                          VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+                                      .queueCreateInfoCount = 1,
+                                      .pQueueCreateInfos = &queue_info};
 
     VkDevice device;
     result = vkCreateDevice(phy_device, &device_info, NULL, &device);
-    if(result != VK_SUCCESS) {
+    if (result != VK_SUCCESS) {
         printf("vkCreateDevice failed: %d\n", result);
         vkDestroyInstance(instance, NULL);
         return 1;
@@ -94,10 +91,32 @@ int main(void) {
     printf("Device created\n");
 
     VkQueue queue;
-    vkGetDeviceQueue(device, (int32_t)compute_queue_family, 0, &queue);
+    vkGetDeviceQueue(device, (uint32_t)compute_queue_family, 0, &queue);
     printf("Got queue\n");
 
+    VkBufferCreateInfo buffer_info = {
+        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+        .size = 1024 * sizeof(float),
+        .usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+        .sharingMode = VK_SHARING_MODE_EXCLUSIVE};
 
+    VkBuffer buffer;
+    result = vkCreateBuffer(device, &buffer_info, NULL, &buffer);
+    if (result != VK_SUCCESS) {
+        printf("vkCreateBuffer failed: %d\n", result);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Buffer created\n");
+
+    VkMemoryRequirements reqs;
+    vkGetBufferMemoryRequirements(device, buffer, &reqs);
+    printf("Required size: %llu\n", (unsigned long long)reqs.size);
+    printf("Alignment: %llu\n", (unsigned long long)reqs.alignment);
+    printf("Memory type bits: 0x%x\n", reqs.memoryTypeBits);
+
+    vkDestroyBuffer(device, buffer, NULL);
     vkDestroyDevice(device, NULL);
     vkDestroyInstance(instance, NULL);
     return 0;
