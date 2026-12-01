@@ -116,6 +116,64 @@ int main(void) {
     printf("Alignment: %llu\n", (unsigned long long)reqs.alignment);
     printf("Memory type bits: 0x%x\n", reqs.memoryTypeBits);
 
+    VkPhysicalDeviceMemoryProperties mem_props;
+    vkGetPhysicalDeviceMemoryProperties(phy_device, &mem_props);
+    printf("Memory types count: %u\n", mem_props.memoryTypeCount);
+
+    VkMemoryPropertyFlags wanted = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                                   VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+
+    int mem_type = -1;
+    for (uint32_t i = 0; i < mem_props.memoryTypeCount; i++) {
+        int allowed = (reqs.memoryTypeBits & (1u << i)) != 0;
+        int has_flags =
+            (mem_props.memoryTypes[i].propertyFlags & wanted) == wanted;
+
+        printf("Type %u: flags = %u, allowed = %d\n", i,
+               mem_props.memoryTypes[i].propertyFlags, allowed);
+        if (mem_type == -1 && allowed && has_flags) {
+            mem_type = (int)i;
+        }
+    }
+
+    if(mem_type == -1){
+        printf("no suitable memory found\n");
+        vkDestroyBuffer(device, buffer, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Using memory type: %d\n", mem_type);
+
+    // allocating the memory
+    VkMemoryAllocateInfo allocate_info = {
+        .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+        .allocationSize = reqs.size,
+        .memoryTypeIndex = (uint32_t)mem_type,
+    };
+
+    VkDeviceMemory memory;
+    result = vkAllocateMemory(device, &allocate_info, NULL, &memory);
+    if(result != VK_SUCCESS) {
+        printf("vkAllocateMemory failed, %d\n", result);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Memory allocated\n");
+
+    result = vkBindBufferMemory(device, buffer, memory, 0);
+    if(result != VK_SUCCESS) {
+        printf("vkBindBufferMemory failed, %d\n", result);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Memory bound\n");
+    
+    
     vkDestroyBuffer(device, buffer, NULL);
     vkDestroyDevice(device, NULL);
     vkDestroyInstance(instance, NULL);
