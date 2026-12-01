@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <vulkan/vulkan.h>
+#include <stdint.h>
 
 int main(void) {
     VkInstanceCreateInfo info = {
@@ -68,6 +69,36 @@ int main(void) {
 
     printf("Using compute queue family %d\n", compute_queue_family);
 
+
+    float priority = 1.0f;
+    VkDeviceQueueCreateInfo queue_info = {
+        .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+        .queueFamilyIndex = (uint32_t)compute_queue_family,
+        .queueCount = 1,
+        .pQueuePriorities = &priority
+    };
+
+    VkDeviceCreateInfo device_info = {
+        .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+        .queueCreateInfoCount = 1,
+        .pQueueCreateInfos = &queue_info
+    };
+
+    VkDevice device;
+    result = vkCreateDevice(phy_device, &device_info, NULL, &device);
+    if(result != VK_SUCCESS) {
+        printf("vkCreateDevice failed: %d\n", result);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Device created\n");
+
+    VkQueue queue;
+    vkGetDeviceQueue(device, (int32_t)compute_queue_family, 0, &queue);
+    printf("Got queue\n");
+
+
+    vkDestroyDevice(device, NULL);
     vkDestroyInstance(instance, NULL);
     return 0;
 }
