@@ -1,0 +1,1 @@
+A simple code to multiply each element of an array by 2.0 using vulkan compute.
