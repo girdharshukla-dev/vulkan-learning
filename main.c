@@ -268,8 +268,9 @@ int main(void) {
     };
 
     VkDescriptorSetLayout set_layout;
-    result = vkCreateDescriptorSetLayout(device, &layout_info, NULL, &set_layout);
-    if(result != VK_SUCCESS){
+    result =
+        vkCreateDescriptorSetLayout(device, &layout_info, NULL, &set_layout);
+    if (result != VK_SUCCESS) {
         printf("vkCreateDescriptorSetLayout failed\n");
         vkDestroyShaderModule(device, shader_module, NULL);
         vkUnmapMemory(device, memory);
@@ -295,7 +296,7 @@ int main(void) {
 
     VkDescriptorPool pool;
     result = vkCreateDescriptorPool(device, &pool_info, NULL, &pool);
-    if(result != VK_SUCCESS){
+    if (result != VK_SUCCESS) {
         printf("vkCreateDescriptorPool failed: %d\n", result);
         vkDestroyDescriptorSetLayout(device, set_layout, NULL);
         vkDestroyShaderModule(device, shader_module, NULL);
@@ -317,7 +318,7 @@ int main(void) {
 
     VkDescriptorSet descriptor_set;
     result = vkAllocateDescriptorSets(device, &set_alloc_info, &descriptor_set);
-    if(result != VK_SUCCESS) {
+    if (result != VK_SUCCESS) {
         printf("vkAllocateDescriptorSets failed: %d\n", result);
         vkDestroyDescriptorPool(device, pool, NULL);
         vkDestroyDescriptorSetLayout(device, set_layout, NULL);
@@ -330,7 +331,7 @@ int main(void) {
         return 1;
     }
     printf("Descriptor set allocated\n");
-    
+
     VkDescriptorBufferInfo buffer_desc = {
         .buffer = buffer,
         .offset = 0,
@@ -358,7 +359,7 @@ int main(void) {
 
     VkPipelineLayout pipeline_layout;
     result = vkCreatePipelineLayout(device, &pl_info, NULL, &pipeline_layout);
-    if(result != VK_SUCCESS) {
+    if (result != VK_SUCCESS) {
         printf("vkCreatePipelineLayout failed, %d\n", result);
         vkDestroyDescriptorPool(device, pool, NULL);
         vkDestroyDescriptorSetLayout(device, set_layout, NULL);
@@ -374,18 +375,17 @@ int main(void) {
 
     VkComputePipelineCreateInfo create_pipe_info = {
         .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
-        .stage = {
-            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_COMPUTE_BIT,
-            .module = shader_module,
-            .pName = "main"
-        },
+        .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+                  .stage = VK_SHADER_STAGE_COMPUTE_BIT,
+                  .module = shader_module,
+                  .pName = "main"},
         .layout = pipeline_layout,
     };
 
     VkPipeline pipeline;
-    result = vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &create_pipe_info, NULL, &pipeline);
-    if(result != VK_SUCCESS) {
+    result = vkCreateComputePipelines(device, VK_NULL_HANDLE, 1,
+                                      &create_pipe_info, NULL, &pipeline);
+    if (result != VK_SUCCESS) {
         printf("vkCreateComputePipelines failed, %d\n", result);
         vkDestroyPipeline(device, pipeline, NULL);
         vkDestroyPipelineLayout(device, pipeline_layout, NULL);
@@ -401,6 +401,93 @@ int main(void) {
     }
     printf("Compute pipeline created\n");
 
+    VkCommandPoolCreateInfo cmd_pool_info = {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+        .queueFamilyIndex = (uint32_t)compute_queue_family};
+
+    VkCommandPool cmd_pool;
+    result = vkCreateCommandPool(device, &cmd_pool_info, NULL, &cmd_pool);
+    if (result != VK_SUCCESS) {
+        printf("vkCreateCommandPool failed, %d\n", result);
+        vkDestroyPipeline(device, pipeline, NULL);
+        vkDestroyPipelineLayout(device, pipeline_layout, NULL);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Command pool created\n");
+
+    VkCommandBufferAllocateInfo cmd_alloc_info = {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+        .commandPool = cmd_pool,
+        .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+        .commandBufferCount = 1,
+    };
+
+    VkCommandBuffer cmd;
+    result = vkAllocateCommandBuffers(device, &cmd_alloc_info, &cmd);
+    if (result != VK_SUCCESS) {
+        printf("vkAllocateCommandBuffer failed: %d\n", result);
+        vkDestroyCommandPool(device, cmd_pool, NULL);
+        vkDestroyPipeline(device, pipeline, NULL);
+        vkDestroyPipelineLayout(device, pipeline_layout, NULL);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Command buffer allocated\n");
+
+    VkCommandBufferBeginInfo begin_info = {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+        .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
+    };
+    vkBeginCommandBuffer(cmd, &begin_info);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE,
+                            pipeline_layout, 0, 1, &descriptor_set, 0, NULL);
+    vkCmdDispatch(cmd, 16, 1, 1);
+
+    VkMemoryBarrier barrier = {
+        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+        .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+        .dstAccessMask = VK_ACCESS_HOST_READ_BIT,
+    };
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                         VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &barrier, 0, NULL, 0,
+                         NULL);
+    
+    result = vkEndCommandBuffer(cmd);
+    if(result != VK_SUCCESS){
+        printf("vkEndCommandBuffer failed, %d\n", result);
+        vkDestroyCommandPool(device, cmd_pool, NULL);
+        vkDestroyPipeline(device, pipeline, NULL);
+        vkDestroyPipelineLayout(device, pipeline_layout, NULL);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Commands recorded\n");
+
+
+    vkDestroyCommandPool(device, cmd_pool, NULL);
     vkDestroyPipeline(device, pipeline, NULL);
     vkDestroyPipelineLayout(device, pipeline_layout, NULL);
     vkDestroyDescriptorPool(device, pool, NULL);
