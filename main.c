@@ -1,5 +1,11 @@
+#include <fcntl.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
 #include <vulkan/vulkan.h>
 
 int main(void) {
@@ -191,12 +197,63 @@ int main(void) {
     }
 
     printf("Starting 5 values: ");
-    for(int i = 0; i < 5; i++){
+    for (int i = 0; i < 5; i++) {
         printf("%.1f  ", data[i]);
     }
     printf("\n");
 
+    int fd = open("build/shader.spv", O_RDONLY);
+    if (fd < 0) {
+        printf("Could not open shader.spv\n");
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
 
+    struct stat st;
+    fstat(fd, &st);
+    size_t file_size = (size_t)st.st_size;
+
+    char *spirv = malloc(file_size);
+    ssize_t n = read(fd, spirv, file_size);
+    close(fd);
+
+    if (n != (ssize_t)file_size) {
+        printf("Failure in reading full spirv file\n");
+        free(spirv);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Read shader: %zu bytes\n", file_size);
+
+    VkShaderModuleCreateInfo shader_info = {
+        .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+        .codeSize = file_size,
+        .pCode = (const uint32_t *)spirv,
+    };
+
+    VkShaderModule shader_module;
+    result = vkCreateShaderModule(device, &shader_info, NULL, &shader_module);
+    if (result != VK_SUCCESS) {
+        printf("vkCreateShaderModule failed: %d\n", result);
+        free(spirv);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Shader module created\n");
+
+    free(spirv);
     vkUnmapMemory(device, memory);
     vkDestroyBuffer(device, buffer, NULL);
     vkFreeMemory(device, memory, NULL);
