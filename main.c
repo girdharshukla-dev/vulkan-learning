@@ -136,7 +136,7 @@ int main(void) {
         }
     }
 
-    if(mem_type == -1){
+    if (mem_type == -1) {
         printf("no suitable memory found\n");
         vkDestroyBuffer(device, buffer, NULL);
         vkDestroyDevice(device, NULL);
@@ -154,7 +154,7 @@ int main(void) {
 
     VkDeviceMemory memory;
     result = vkAllocateMemory(device, &allocate_info, NULL, &memory);
-    if(result != VK_SUCCESS) {
+    if (result != VK_SUCCESS) {
         printf("vkAllocateMemory failed, %d\n", result);
         vkDestroyBuffer(device, buffer, NULL);
         vkDestroyDevice(device, NULL);
@@ -164,7 +164,7 @@ int main(void) {
     printf("Memory allocated\n");
 
     result = vkBindBufferMemory(device, buffer, memory, 0);
-    if(result != VK_SUCCESS) {
+    if (result != VK_SUCCESS) {
         printf("vkBindBufferMemory failed, %d\n", result);
         vkDestroyBuffer(device, buffer, NULL);
         vkDestroyDevice(device, NULL);
@@ -172,9 +172,34 @@ int main(void) {
         return 1;
     }
     printf("Memory bound\n");
-    
-    
+
+    void *ptr;
+    result = vkMapMemory(device, memory, 0, VK_WHOLE_SIZE, 0, &ptr);
+    if (result != VK_SUCCESS) {
+        printf("vkMapMemory failed, %d\n", result);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Memory mapped\n");
+
+    float *data = (float *)ptr;
+    for (int i = 0; i < 1024; i++) {
+        data[i] = (float)i;
+    }
+
+    printf("Starting 5 values: ");
+    for(int i = 0; i < 5; i++){
+        printf("%.1f  ", data[i]);
+    }
+    printf("\n");
+
+
+    vkUnmapMemory(device, memory);
     vkDestroyBuffer(device, buffer, NULL);
+    vkFreeMemory(device, memory, NULL);
     vkDestroyDevice(device, NULL);
     vkDestroyInstance(instance, NULL);
     return 0;
