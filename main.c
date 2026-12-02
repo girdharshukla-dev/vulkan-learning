@@ -281,8 +281,77 @@ int main(void) {
     }
     printf("Descriptor layout set\n");
 
+    VkDescriptorPoolSize pool_size = {
+        .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+        .descriptorCount = 1,
+    };
 
+    VkDescriptorPoolCreateInfo pool_info = {
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+        .maxSets = 1,
+        .poolSizeCount = 1,
+        .pPoolSizes = &pool_size,
+    };
 
+    VkDescriptorPool pool;
+    result = vkCreateDescriptorPool(device, &pool_info, NULL, &pool);
+    if(result != VK_SUCCESS){
+        printf("vkCreateDescriptorPool failed: %d\n", result);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Descriptor pool created\n");
+
+    VkDescriptorSetAllocateInfo set_alloc_info = {
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+        .descriptorPool = pool,
+        .descriptorSetCount = 1,
+        .pSetLayouts = &set_layout,
+    };
+
+    VkDescriptorSet descriptor_set;
+    result = vkAllocateDescriptorSets(device, &set_alloc_info, &descriptor_set);
+    if(result != VK_SUCCESS) {
+        printf("vkAllocateDescriptorSets failed: %d\n", result);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Descriptor set allocated\n");
+    
+    VkDescriptorBufferInfo buffer_desc = {
+        .buffer = buffer,
+        .offset = 0,
+        .range = VK_WHOLE_SIZE,
+    };
+
+    VkWriteDescriptorSet write = {
+        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+        .dstSet = descriptor_set,
+        .dstBinding = 0,
+        .dstArrayElement = 0,
+        .descriptorCount = 1,
+        .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+        .pBufferInfo = &buffer_desc,
+    };
+
+    vkUpdateDescriptorSets(device, 1, &write, 0, NULL);
+    printf("Descriptor set updated\n");
+    
+    
+    vkDestroyDescriptorPool(device, pool, NULL);
     vkDestroyDescriptorSetLayout(device, set_layout, NULL);
     vkDestroyShaderModule(device, shader_module, NULL);
     vkUnmapMemory(device, memory);
