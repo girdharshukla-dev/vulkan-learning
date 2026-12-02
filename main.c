@@ -251,9 +251,40 @@ int main(void) {
         vkDestroyInstance(instance, NULL);
         return 1;
     }
+    free(spirv);
     printf("Shader module created\n");
 
-    free(spirv);
+    VkDescriptorSetLayoutBinding binding = {
+        .binding = 0,
+        .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+        .descriptorCount = 1,
+        .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+    };
+
+    VkDescriptorSetLayoutCreateInfo layout_info = {
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+        .bindingCount = 1,
+        .pBindings = &binding,
+    };
+
+    VkDescriptorSetLayout set_layout;
+    result = vkCreateDescriptorSetLayout(device, &layout_info, NULL, &set_layout);
+    if(result != VK_SUCCESS){
+        printf("vkCreateDescriptorSetLayout failed\n");
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Descriptor layout set\n");
+
+
+
+    vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+    vkDestroyShaderModule(device, shader_module, NULL);
     vkUnmapMemory(device, memory);
     vkDestroyBuffer(device, buffer, NULL);
     vkFreeMemory(device, memory, NULL);
