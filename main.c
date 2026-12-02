@@ -467,9 +467,9 @@ int main(void) {
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                          VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &barrier, 0, NULL, 0,
                          NULL);
-    
+
     result = vkEndCommandBuffer(cmd);
-    if(result != VK_SUCCESS){
+    if (result != VK_SUCCESS) {
         printf("vkEndCommandBuffer failed, %d\n", result);
         vkDestroyCommandPool(device, cmd_pool, NULL);
         vkDestroyPipeline(device, pipeline, NULL);
@@ -486,7 +486,89 @@ int main(void) {
     }
     printf("Commands recorded\n");
 
+    VkFenceCreateInfo fence_info = {
+        .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+    };
 
+    VkFence fence;
+    result = vkCreateFence(device, &fence_info, NULL, &fence);
+    if (result != VK_SUCCESS) {
+        printf("vkCreateFence failed, %d\n", result);
+        vkDestroyCommandPool(device, cmd_pool, NULL);
+        vkDestroyPipeline(device, pipeline, NULL);
+        vkDestroyPipelineLayout(device, pipeline_layout, NULL);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Fence created\n");
+
+    VkSubmitInfo submit_info = {
+        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+        .commandBufferCount = 1,
+        .pCommandBuffers = &cmd,
+    };
+
+    result = vkQueueSubmit(queue, 1, &submit_info, fence);
+    if (result != VK_SUCCESS) {
+        printf("vkQueueSubmit failed: %d\n", result);
+        vkDestroyFence(device, fence, NULL);
+        vkDestroyCommandPool(device, cmd_pool, NULL);
+        vkDestroyPipeline(device, pipeline, NULL);
+        vkDestroyPipelineLayout(device, pipeline_layout, NULL);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Submitted\n");
+
+    result = vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_MAX);
+    if (result != VK_SUCCESS) {
+        printf("vkWaitForFences failed: %d\n", result);
+        vkDestroyFence(device, fence, NULL);
+        vkDestroyCommandPool(device, cmd_pool, NULL);
+        vkDestroyPipeline(device, pipeline, NULL);
+        vkDestroyPipelineLayout(device, pipeline_layout, NULL);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("GPU work finished\n");
+
+    // verifying all values
+    int errors = 0;
+    for (int i = 0; i < 1024; i++) {
+        if (data[i] != (float)i * 2.0f) {
+            errors++;
+        }
+    }
+    printf("Errors found: %d\n", errors);
+
+    printf("Starting 5 values: ");
+    for (int i = 0; i < 5; i++) {
+        printf("%.1f  ", data[i]);
+    }
+    printf("\n");
+
+    vkDestroyFence(device, fence, NULL);
     vkDestroyCommandPool(device, cmd_pool, NULL);
     vkDestroyPipeline(device, pipeline, NULL);
     vkDestroyPipelineLayout(device, pipeline_layout, NULL);
