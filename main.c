@@ -349,8 +349,60 @@ int main(void) {
 
     vkUpdateDescriptorSets(device, 1, &write, 0, NULL);
     printf("Descriptor set updated\n");
-    
-    
+
+    VkPipelineLayoutCreateInfo pl_info = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+        .setLayoutCount = 1,
+        .pSetLayouts = &set_layout,
+    };
+
+    VkPipelineLayout pipeline_layout;
+    result = vkCreatePipelineLayout(device, &pl_info, NULL, &pipeline_layout);
+    if(result != VK_SUCCESS) {
+        printf("vkCreatePipelineLayout failed, %d\n", result);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Pipeline layout created\n");
+
+    VkComputePipelineCreateInfo create_pipe_info = {
+        .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
+        .stage = {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_COMPUTE_BIT,
+            .module = shader_module,
+            .pName = "main"
+        },
+        .layout = pipeline_layout,
+    };
+
+    VkPipeline pipeline;
+    result = vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &create_pipe_info, NULL, &pipeline);
+    if(result != VK_SUCCESS) {
+        printf("vkCreateComputePipelines failed, %d\n", result);
+        vkDestroyPipeline(device, pipeline, NULL);
+        vkDestroyPipelineLayout(device, pipeline_layout, NULL);
+        vkDestroyDescriptorPool(device, pool, NULL);
+        vkDestroyDescriptorSetLayout(device, set_layout, NULL);
+        vkDestroyShaderModule(device, shader_module, NULL);
+        vkUnmapMemory(device, memory);
+        vkDestroyBuffer(device, buffer, NULL);
+        vkFreeMemory(device, memory, NULL);
+        vkDestroyDevice(device, NULL);
+        vkDestroyInstance(instance, NULL);
+        return 1;
+    }
+    printf("Compute pipeline created\n");
+
+    vkDestroyPipeline(device, pipeline, NULL);
+    vkDestroyPipelineLayout(device, pipeline_layout, NULL);
     vkDestroyDescriptorPool(device, pool, NULL);
     vkDestroyDescriptorSetLayout(device, set_layout, NULL);
     vkDestroyShaderModule(device, shader_module, NULL);
